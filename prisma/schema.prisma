@@ -162,7 +162,10 @@ model Message {
   sender         User         @relation(fields: [senderId], references: [id])
   senderId       String
   content        String
+  readAt         DateTime?
   createdAt      DateTime     @default(now())
+
+  @@index([conversationId, createdAt])
 }
 
 model Notification {

@@ -47,7 +47,7 @@ export class ConversationsService {
   }
 
   async findAllForUser(userId: string) {
-    return this.prisma.conversation.findMany({
+    const conversations = await this.prisma.conversation.findMany({
       where: {
         OR: [{ ownerId: userId }, { tenantId: userId }],
       },
@@ -80,9 +80,18 @@ export class ConversationsService {
           take: 1,
         },
       },
-      orderBy: {
-        createdAt: 'desc',
-      },
+    });
+
+    return conversations.sort((a, b) => {
+      const dateA = a.messages[0]?.createdAt
+        ? new Date(a.messages[0].createdAt).getTime()
+        : new Date(a.createdAt).getTime();
+
+      const dateB = b.messages[0]?.createdAt
+        ? new Date(b.messages[0].createdAt).getTime()
+        : new Date(b.createdAt).getTime();
+
+      return dateB - dateA;
     });
   }
 
@@ -97,10 +106,7 @@ export class ConversationsService {
       throw new NotFoundException('Conversation introuvable');
     }
 
-    if (
-      conversation.ownerId !== userId &&
-      conversation.tenantId !== userId
-    ) {
+    if (conversation.ownerId !== userId && conversation.tenantId !== userId) {
       throw new ForbiddenException('Accès refusé à cette conversation');
     }
 
@@ -122,11 +128,7 @@ export class ConversationsService {
     });
   }
 
-  async sendMessage(
-    conversationId: string,
-    senderId: string,
-    content: string,
-  ) {
+  async sendMessage(conversationId: string, senderId: string, content: string) {
     const conversation = await this.prisma.conversation.findUnique({
       where: {
         id: conversationId,
